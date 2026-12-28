@@ -41,7 +41,9 @@ mechanics = read_json("02_engineering/mechanics.json")
 clues = read_json("02_engineering/clues.json")
 details = read_json("02_engineering/details.json")
 
-characters = bible["characters"]  # list of {"id": "char_01", ...}
+all_characters = bible["characters"]  # list of {"id": "char_01", ...}
+characters = [c for c in all_characters if c.get("playable", True)]   # v11.1：只给可玩角色发 payload
+npc_ids = {c["id"] for c in all_characters if not c.get("playable", True)}  # NPC 不持有 payload
 ```
 
 ### Step 2: 分发（每角色一遍）
@@ -104,6 +106,11 @@ for d in details:
     if d["visibility"] != "ALL":
         owner_payload = read_payload(d["visibility"])
         assert d in owner_payload["visible_details"], f"细节 {d['id']} 丢失"
+
+# 3.（v11.1）NPC 不持有 payload：visibility 指向 NPC 一律是配置错误
+for item in details + clues:
+    if item.get("visibility") in npc_ids:
+        raise Error(f"{item['id']} 的 visibility 指向 NPC {item['visibility']}，NPC 没有 payload")
 ```
 
 ### Step 4: 输出分发报告
@@ -127,7 +134,7 @@ for d in details:
 - `02_engineering/details.json`
 
 ### Output
-- `02_engineering/character_payloads/{char_id}.json` × N
+- `02_engineering/character_payloads/{char_id}.json` × N（N = 可玩角色数；NPC 不生成）
 - `02_engineering/distribution_report.md`
 
 ## 与其他 skill 的协作
@@ -146,7 +153,7 @@ for d in details:
 
 ## 实现技术栈
 
-- 语言：Python 3.10+
+- 语言：Python 3.9+（已加 `from __future__ import annotations`，兼容 3.9 的 `dict | list` 注解）
 - 依赖：`json`, `hashlib`, `pathlib`（全部标准库，零外部依赖）
 - 运行：通过 Bash 工具 `python3 distributor.py {project_path}`
 

@@ -23,6 +23,7 @@ tools: Read, Write, Agent
 
 - 制作流水线 ghostwriter-pipeline 已跑完所有 final
 - 逻辑审计 E-01 已通过（不通过先回去修）
+- 可读性 lint 硬门已通过：`python3 tools/readability_lint.py --workspace 工作区/{项目}` 退出码为 0（未过先回去修）
 - 主编剧说"盲测 / 跑玩家测试 / 验证可推理性"
 
 ## 核心目标
@@ -79,15 +80,33 @@ tools: Read, Write, Agent
 
 每读完一幕，输出该幕结束时你的：
 1. 已知事实清单（每条标 clue_id 来源）
-2. 当前推理（凶手是谁？动机？手法？）
+2. 当前推理（凶手是谁？动机？手法？；合作解谜本改为：谜底是什么——谁 / 怎么做到 / 为什么）
 3. 你想问主持人的问题
 4. 你想质询其他玩家的问题
+5. 本幕里你**只能靠猜**才能懂的词（不认识的物件名 / 机构名 / 制度名；没有就写「无」）
 
 最后一幕结束后输出"我的最终结论"。
 
 材料如下：
 {paste session contents}
 ```
+
+### Step 2b: 合流 session（合作解谜本，v11.1）
+
+当 brief.type = 合作解谜本 时必须执行。N 个单人 session 跑完后，额外启动 **1 个合流 subagent**：
+
+- 输入：把全部可玩角色的 session 按幕顺序合并（公开线索 + 各自私密），inline 进 prompt
+- 禁止：读 Bible、读工作区任何文件（与单人 subagent 相同）
+- 每幕结束输出：已知事实清单 / 当前谜底假设 / `confidence_pct_on_solution` / `emotion_state` / `stuck_now` / 只能靠猜的词
+- 最后输出「最终谜底陈述」（一句话）+ 支撑证据链，写入 `_playtest/joint_reasoning.md`
+
+主 agent 用 `paradox.truth_layers[].answer_statement` 对答案：
+
+| 合流结果 | 判定 |
+|---------|------|
+| 命中最终谜底 | 合流可解性 PASS |
+| 只命中部分层 | warning，回流 C-02 / C-03 补关键线索 |
+| 未命中 | **critical blocker**（error=`coop_unsolvable`），E-02 不通过 |
 
 ### Step 3: 汇总 N 份推理报告
 
@@ -124,6 +143,13 @@ tools: Read, Write, Agent
 - [ ] 调整 d_041 的 visibility
 - [ ] 给 char_02 补 2 条私密细节
 - [ ] 在 Act 2 公共线索里加"A 与 B 同时离场"
+
+## 6. 只能猜的词（理解摩擦，v11.3）
+| 词 | 点名的玩家 | 首次出现在 | 是否在 term_cards | 处理 |
+|----|-----------|-----------|-------------------|------|
+| 鸣锁条例 | char_01, char_02 | Act 1 铜牌 | 否 | blocker：改用通称 |
+
+- 判定：**≥ 2 名 subagent 点名同一个词 = blocker**，回流 B-04 / D-02；单名玩家点名记入「理解摩擦」维度扣分。
 ```
 
 ### Step 4: 把修订建议回写到任务清单
@@ -136,10 +162,12 @@ tools: Read, Write, Agent
 - `03_production/finals/act{N}/{char_id}.md` × all
 - `02_engineering/character_payloads/{char_id}.json` × all
 - `01_planning/bible.json` (仅 main agent 用于核对真相，不发给 subagent)
+- `01_planning/term_cards.json`（仅 main agent 用于核对 subagent 点名的词是否已登记，不发给 subagent）
 
 ### Output
 - `_playtest/{char_id}_session.md` × N （subagent 输入）
 - `_playtest/{char_id}_reasoning.md` × N （subagent 输出）
+- `_playtest/joint_reasoning.md`（合作解谜本：合流 session 输出）
 - `04_qa/playtest_report.md` （汇总）
 
 ## 与其他 skill 的协作

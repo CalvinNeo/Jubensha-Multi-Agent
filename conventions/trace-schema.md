@@ -5,7 +5,7 @@
 ## 1. 文件路径
 
 ```
-_工作区/{项目名}/_trace/{ISO8601}_{agent_id}_{action}.json
+工作区/{项目名}/_trace/{ISO8601}_{agent_id}_{action}.json
 ```
 
 实际写盘时把 `:` 替换为 `-` 防 Windows 兼容问题：
@@ -28,7 +28,7 @@ _trace/2026-05-28T10-30-15Z_E-02_blind-playtest.json
   "properties": {
     "schema_version": { "const": "1.0" },
     "trace_id":       { "type": "string", "description": "uuid v4" },
-    "agent_id":       { "type": "string", "pattern": "^[A-F]-\\d{2}$" },
+    "agent_id":       { "type": "string", "pattern": "^([A-F]-\\d{2}|MASTER)$", "description": "agent ID；MASTER = 主编剧自身的调度 / 改造动作" },
     "agent_name":     { "type": "string" },
     "action":         { "type": "string", "description": "具体动作，如 build_bible / draft_act2_char01" },
     "params":         { "type": "object", "description": "调用参数，便于复现" },
@@ -127,8 +127,21 @@ _trace/2026-05-28T10-30-15Z_E-02_blind-playtest.json
 | D-02 | word_count, must_reveal_met, must_hide_violated, details_planted, clues_planted |
 | D-03 | draft_words, final_words, voice_card_compliance_score, details_preserved |
 | E-01 | scores.overall_score, blockers_count, blockers_high/medium/low |
-| E-02 | scores.overall_score, subagents_launched, blockers_count, estimated_overall_after_all_fixes |
+| E-02 | scores.overall_score, subagents_launched, blockers_count, estimated_overall_after_all_fixes, coop_joint_solved（合作本合流 session 是否解出） |
 | F-01 | deliverables (object: 角色本/DM手册/... 数量), total_word_count, qa_gate_status |
+
+## 4b. 可读性指标（v11.2 推荐字段）
+
+| agent | 字段 | 说明 |
+|---|---|---|
+| D-02 / D-03 | `readability.avg_sentence_len` | 平均句长（字） |
+| D-02 / D-03 | `readability.new_terms_act` | 本幕新专名数 |
+| D-02 / D-03 | `readability.unexplained_terms` | 未解释的新专名数 |
+| D-02 / D-03 | `readability.lint_passed` | 硬门是否全过（false → status=fail） |
+| D-03 | `readability.regression_vs_draft` | 终稿指标是否比粗稿差 |
+| E-01 | `readability_report_ref` | 指向 `04_qa/readability_report.json` |
+| E-02 | `guessed_terms_unique` | 全本去重后的「只能猜的词」数 |
+| E-02 | `guessed_terms_shared` | 被 ≥2 个 subagent 点名的词（→ blocker） |
 
 ## 5. 主编剧 agent 的责任
 

@@ -93,7 +93,7 @@ Stage 0':   发版交付给用户
 - `02_engineering/mechanics.json`
 - `02_engineering/clues.json`
 - `02_engineering/details.json`
-- `02_engineering/character_payloads/char_NN.json` × N
+- `02_engineering/character_payloads/char_NN.json` × N（N = 可玩角色数；NPC 不生成 payload）
 - `02_engineering/distribution_report.md`
 
 **质量门**：distribution_report 中 mutex_check + completeness_check 都 pass，才能进 Stage C.5
@@ -117,7 +117,7 @@ Stage 0':   发版交付给用户
 
 ### Stage D+M 入口契约（并行生产）
 **必备文件（D 部门）**：
-- `02_engineering/character_payloads/char_NN.json` × N (all)
+- `02_engineering/character_payloads/char_NN.json` × N (all 可玩角色)
 - `01_planning/bible.json`（锁版）
 - `02_engineering/canonical_story_state.json`（C-05 编译通过）
 
@@ -184,7 +184,7 @@ Stage 0':   发版交付给用户
 
 ```
 1. 主编剧创建 fix proposal:
-   _工作区/{项目名}/_meta/bible_fix_proposals/{timestamp}_{blocker_id}.md
+   工作区/{项目名}/_meta/bible_fix_proposals/{timestamp}_{blocker_id}.md
 2. 主编剧用 AskUserQuestion 让用户审批
 3. 用户同意后：
    a. 归档当前 bible 到 _archive/bible_v{X}.json
@@ -268,5 +268,36 @@ Stage 0':   发版交付给用户
 - ❌ 让 D-02 直接读 details.json（应该读自己的 payload）
 - ❌ 让 E-02 subagent 看到 Bible（盲测不盲了）
 
+## 7. 合作解谜本补充（v11.1）
+
+当 brief.type = 合作解谜本 时，上面的契约叠加以下规则：
+
+- **N 的含义**：所有写「× N」的地方，N = 可玩角色数（`playable != false`）。NPC 有设定与时间线，但不生成 payload、角色本、叙事包，也不进 E-02 单人 session。
+- **Bible 必检**：可玩角色数 == brief.players；NPC ≥ 2 且显式标 `playable: false`；每层真相的 `killer` 必须是 NPC。
+- **新增必备产物**：
+  - B-03：`act_outline.json` 含 `puzzle_gates`（≥2 个合流关卡）
+  - B-05：`immersion_blueprint.json` 含 `coop_stuck_points`（≥1 个）
+  - C-04：分发报告含「NPC 归属检查」
+  - F-01：`05_delivery/puzzle_gates/`（每关一张解谜卡）
+  - E-02：`_playtest/joint_reasoning.md`（合流 session）
+- **新增质量门**：E-02 合流 session 必须命中最终谜底的 `answer_statement`；未命中 = critical blocker（`coop_unsolvable`），禁止进 F-01。
+- **禁止**：任何投票环节；任何让可玩角色成为 `killer` 的设计；任何把谜底 / 关卡答案写进玩家可见文件的设计。
+
 ---
 **版本**：v10.0 / 2026-05-31
+**v11.1 补充**（2026-12-27）：N = 可玩角色数；新增 §7 合作解谜本契约
+**v11.2 补充**（2026-12-28）：新增 §8 可读性契约
+
+## 8. 可读性补充（v11.2）
+
+| 产物 | 路径 | 写 | 读 | 契约 |
+|---|---|---|---|---|
+| 名词卡 | `01_planning/term_cards.json` | B-04（随 Bible 锁定） | C-02 / C-03 / D-02 / D-03 / F-01 / E-03 | `schemas/term_cards.schema.json`；每项含 term / plain_explain / first_act / necessity / aliases；全本 ≤ 6（2–3 人本）或 ≤ 10（4 人以上），单幕新增 ≤ 3 |
+| 可读性报告 | `04_qa/readability_report.json` + `.md` | `tools/readability_lint.py`（D-03 收尾、E-01 Step 0、F-01 打包前） | E-01 / E-02 / E-03 / 主编剧 | 阈值见 `conventions/language-style.md` §5；`passed=false` 即硬阻塞 |
+| 交付名词卡 | `05_delivery/名词卡.md` | F-01 | 玩家 / E-03 | 由 term_cards 按 first_act 分组生成；只含白话解释，不含谜底 |
+| 示意图清单（v11.6） | `05_delivery/illustrations/manifest.json` + `*.svg` | F-01（M-02 出图） | I-01 / H-01 / E-03 / 主编剧 | 每项含 id / act / title / caption / src / sources（引用的公开线索 id）/ visibility（public 或 dm_only）；玩家可见图只用当幕公开信息，规范见 `conventions/illustrations.md` |
+
+- 线索 / 细节新增字段：`player_gloss`（C-02，一句话白话）、`term_refs`（C-02 / C-03，引用的 term_cards 词条）。
+- `project_brief.json` 新增字段：`readability`（A-01）、`trick_theme`（v11.4，A-01 必问：`primary` / 可选 `secondary` / `custom` / `timeline_weight`；默认 `timeline_weight = supporting`，时间线只作辅助核对）。
+- 质量门：可读性 lint 硬门全过才能进 Stage E / E-02；`名词卡.md` 缺失禁止发版。
+- 回滚：`brief.depth_mode = "fallback_v9.1.1"` 时跳过可读性门。

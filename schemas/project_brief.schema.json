@@ -29,17 +29,23 @@
     },
     "type": {
       "type": "string",
-      "enum": ["硬核机制本", "情感氛围本", "阵营本", "还原本", "混合本"],
-      "description": "本子类型，决定全流程调参"
+      "enum": ["硬核机制本", "情感氛围本", "阵营本", "还原本", "混合本", "合作解谜本"],
+      "description": "本子类型，决定全流程调参。「合作解谜本」：玩家扮演调查者合作解谜，无投票，答案对象（killer）必须是 NPC"
     },
     "players": {
       "type": "integer",
-      "minimum": 4,
-      "maximum": 8
+      "minimum": 2,
+      "maximum": 8,
+      "description": "可玩角色数。2–3 人仅限「合作解谜本」；4–8 人适用于所有类型"
     },
     "duration": {
       "type": "string",
-      "enum": ["短(2-3h)", "中(3-5h)", "长(5h+)"]
+      "enum": ["超短(1h)", "短(2-3h)", "中(3-5h)", "长(5h+)"]
+    },
+    "duration_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "整局目标分钟数，含读本、提示和复盘"
     },
     "style": {
       "type": "string",
@@ -48,6 +54,34 @@
     "complexity": {
       "type": "string",
       "enum": ["轻松", "中等", "硬核"]
+    },
+    "trick_theme": {
+      "type": "object",
+      "description": "v11.4：用户选定的诡计主题。默认禁止把「重建时间线」当主诡计；时间线只作辅助核对，除非用户明确选「不在场证明」或手写时间线。",
+      "required": ["primary", "timeline_weight"],
+      "properties": {
+        "primary": {
+          "type": "string",
+          "enum": ["密室与机关", "毒杀与药剂", "调包与身份", "账目与数字", "痕迹与物证", "密码与暗语", "不在场证明", "动机与人心", "视角与叙述", "自定义", "由AI推荐"],
+          "description": "主诡计家族"
+        },
+        "secondary": {
+          "type": "string",
+          "enum": ["密室与机关", "毒杀与药剂", "调包与身份", "账目与数字", "痕迹与物证", "密码与暗语", "不在场证明", "动机与人心", "视角与叙述"],
+          "description": "副诡计家族（可选，必须与 primary 不同）"
+        },
+        "custom": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "primary = 自定义 时用户手写的主题"
+        },
+        "timeline_weight": {
+          "type": "string",
+          "enum": ["none", "supporting", "main"],
+          "default": "supporting",
+          "description": "时间线重建的权重。none=不出现钟点表；supporting=只作辅助核对、最多 1 处且不作主菜或终局大锁（默认）；main=仅当用户明确要玩时间线/不在场证明时允许"
+        }
+      }
     },
     "sensitivity": {
       "type": "object",
@@ -82,6 +116,20 @@
         "factions": {
           "type": "integer",
           "description": "阵营本专用：阵营数"
+        },
+        "cooperative": {
+          "type": "boolean",
+          "description": "合作解谜本专用：玩家合作解谜、终局无投票"
+        },
+        "npc_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "合作解谜本专用：Bible 中的 NPC（playable:false）数量，至少 2"
+        },
+        "puzzle_gates": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "合作解谜本专用：需全体可玩角色合流才能通过的解谜关卡数，至少 2"
         }
       }
     },
@@ -103,6 +151,24 @@
         "E-02": { "type": "number", "minimum": 0, "maximum": 10 }
       }
     },
+    "depth_mode": {
+      "type": "string",
+      "enum": ["deep_v11", "fallback_v9.1.1"],
+      "description": "深度档位。默认 deep_v11；fallback_v9.1.1 仅紧急回滚"
+    },
+    "immersion_target": {
+      "type": "string",
+      "enum": ["轻松", "中等", "深度"],
+      "description": "B-05 推理深度曲线档位"
+    },
+    "scoring_rubric_override": {
+      "type": "string",
+      "description": "类型路由后的评分细则名（如 硬核情感混合本 / 合作解谜本）"
+    },
+    "allow_court_register": {
+      "type": "boolean",
+      "description": "v11.5：用户选定的风格是否允许中式宫廷/官僚称谓与半文言（古风/民国=true，西式/玄幻/科幻/现代都市=false）。缺省按 style 推断；style=其他 时由 A-01 问用户后写明。"
+    },
     "locked": {
       "type": "boolean",
       "description": "true = 已锁定，后续 agent 可读"
@@ -112,5 +178,9 @@
       "items": { "type": "string" },
       "description": "用户拒答的维度，下游 agent 遇到时回头问"
     }
+  },
+  "if": { "properties": { "duration": { "const": "超短(1h)" } } },
+  "then": {
+    "properties": { "duration_minutes": { "const": 60 } }
   }
 }

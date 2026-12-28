@@ -31,8 +31,10 @@ tools: Read, Write, Edit, Bash
 ## 双层 Loop 结构
 
 ```python
+playable = [c for c in bible["characters"] if c.get("playable", True)]  # v11.1：NPC 不写角色本
+
 for act in bible["acts"]:            # 外层：每一幕
-    for char in bible["characters"]: # 内层：每个角色
+    for char in playable:            # 内层：每个可玩角色
         run_pipeline(act, char)
 ```
 
@@ -91,6 +93,8 @@ for act in bible["acts"]:            # 外层：每一幕
 assert exists("01_planning/bible.json")
 assert exists("01_planning/bible.lockfile")  # 必须锁版
 for char in bible["characters"]:
+    if not char.get("playable", True):   # v11.1：NPC 没有 payload、不写本
+        continue
     assert exists(f"02_engineering/character_payloads/{char['id']}.json")
 ```
 
@@ -99,6 +103,8 @@ for char in bible["characters"]:
 ```python
 for act_idx, act in enumerate(bible["acts"], 1):
     for char in bible["characters"]:
+        if not char.get("playable", True):   # v11.1：NPC 跳过
+            continue
         # 增量跳过：已存在的 final 不重跑（除非用户要求重写）
         final_path = f"03_production/finals/act{act_idx}/{char['id']}.md"
         if exists(final_path) and not force_rewrite:
@@ -115,6 +121,12 @@ for act_idx, act in enumerate(bible["acts"], 1):
 
         # D-03
         run_voice_differentiator(draft_path, char.voice_card, output=final_path)
+
+        # v11.3 / v11.7 可读性 lint（含反 GPT 语三项）：单篇不过就地重写，不留到收尾
+        # 实际命令：python3 tools/readability_lint.py --text <final> --act <n> --players <p> --term-cards 01_planning/term_cards.json
+        if not readability_lint_ok(final_path, act=act_idx):
+            run_lead_writer(act, char, cog_path, payload_path=..., output=draft_path)  # 带 lint 报告重写
+            run_voice_differentiator(draft_path, char.voice_card, output=final_path)
 ```
 
 ### Step 3: 进度报告
@@ -127,6 +139,16 @@ for act_idx, act in enumerate(bible["acts"], 1):
 - 各角色字数统计
 - 字数偏差告警（如果有角色字数远高/低于均值）
 - D-03 文风差异化指标（句长方差、用词重合度等）
+- 可读性报告（`04_qa/readability_report.json`）：平均句长、>30 字长句占比、未登记生造专名数、登记专名数、硬门是否全过（v11.3）
+
+### Step 5: 整本可读性硬门（v11.3 / v11.7，不过不得进 E-01）
+
+```bash
+python3 tools/check_term_cards.py 工作区/{项目}
+python3 tools/readability_lint.py --workspace 工作区/{项目} --out 工作区/{项目}/04_qa/readability_report.json
+```
+
+两个命令的退出码都必须为 0；任一非 0 即视为制作部未完工，退回 D-02 / D-03，不得进 E-01。退出码为 0 时还要确认 `readability_report.json` 里 `gpt_single_sentence_paragraphs` / `gpt_consecutive_single_sentence` / `gpt_aphorism` 三项无 finding（v11.7 反 GPT 语）。
 
 ## Token 预算策略
 

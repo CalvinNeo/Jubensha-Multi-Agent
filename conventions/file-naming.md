@@ -204,10 +204,24 @@ _archive/bible_v0.1.diff.md       ← 与 v0.2 的差异
 
 ## 8. 反例（绝不能做）
 
-- ❌ 在 `_工作区/` 根目录创建任意命名的文件（必须落到对应 stage 目录）
+- ❌ 在 `工作区/` 根目录创建任意命名的文件（必须落到对应 stage 目录）
 - ❌ 用 `tmp_` / `test_` / `bak_` 前缀（应该用 _trace / _archive）
 - ❌ 把中间产物提交到 `05_delivery/`（用户看到会误以为是成品）
 - ❌ 写 `bible_final.json` / `bible_FINAL_v2.json` 这种命名（用 lockfile + 版本号）
 
 ---
 **版本**：v10.0 / 2026-05-31
+**v11.2 补充**（2026-12-28）：新增 §9 可读性产物
+
+## 9. 可读性产物（v11.2）
+
+| 路径 | 内容 | 写它的环节 |
+|---|---|---|
+| `01_planning/term_cards.json` | 名词卡（专名 + 白话解释 + 首现幕） | B-04，随 Bible 锁定 |
+| `04_qa/readability_report.json` / `.md` | 可读性 lint 报告 | `tools/readability_lint.py` |
+| `05_delivery/名词卡.md` | 玩家可见名词卡，按幕分组 | F-01 |
+| `01_planning/illustration_plan.json` | 示意图规划（每幕画什么、依据哪些公开线索、是否含 DM 版） | B-03 / M-01 |
+| `05_delivery/illustrations/{script_id}_{scene}.svg` | 玩家可见地点示意图（小写 + 下划线） | M-02 |
+| `05_delivery/illustrations/manifest.json` | 示意图清单（id / act / title / caption / src / sources / visibility） | F-01 |
+
+- 工具：`tools/readability_lint.py`；判别力测试：`tools/test_readability_lint.py`。

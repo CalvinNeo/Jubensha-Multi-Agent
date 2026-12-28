@@ -5,7 +5,7 @@
 ## 1. 文件路径
 
 ```
-_工作区/{项目名}/dashboard.md
+工作区/{项目名}/dashboard.md
 ```
 
 ## 2. 完整模板
@@ -53,6 +53,7 @@ _工作区/{项目名}/dashboard.md
 | B-01 historian | | | | | |
 | B-02 paradox-architect | | | | | |
 | B-03 structure-designer | | | | | |
+| B-05 immersion-architect ⭐ | | | | | |
 | B-04 world-builder | | | | | |
 | C-01 rule-maker | | | | | |
 | C-02 prop-master | | | | | |
@@ -63,29 +64,47 @@ _工作区/{项目名}/dashboard.md
 | D-03 voice-differentiator | | | | | |
 | E-01 logic-auditor | | | | | |
 | E-02 blind-playtester | | | | | |
+| E-03 delivery-reviewer | | | | | |
 | F-01 delivery-packager | | | | | |
+| C-05 canonical-state-compiler | | | | | |
+| M-01 experience-director | | | | | |
+| M-02 visual-director | | | | | |
+| M-03 audio-video-director | | | | | |
+| M-04 interactive-builder | | | | | |
+| G-01 invariant-auditor | | | | | |
+| G-02 timeline-statemachine | | | | | |
+| H-01 spoiler-linter | | | | | | |
+| I-01 multimodal-auditor | | | | | | |
 
 ---
 
 ## 4. 最新评分 (v0.X)
 
-### E-01 逻辑审计
+### E-01 逻辑审计（v11：8 维度）
 | 维度 | 分数 | 权重 |
 |------|------|------|
-| 跨角色一致性 | {N} | 0.4 |
-| 时间线一致性 | {N} | 0.3 |
-| 诡计自洽性 | {N} | 0.2 |
-| 信息泄露控制 | {N} | 0.1 |
+| 跨角色一致性 | {N} | 0.20 |
+| 时间线一致性 | {N} | 0.15 |
+| 诡计自洽性 | {N} | 0.10 |
+| 信息泄露控制 | {N} | 0.05 |
+| 诡计深度 ⭐ | {N} | 0.15 |
+| 反转点存在度 ⭐ | {N} | 0.10 |
+| 推理深度 ⭐ | {N} | 0.15 |
+| 卡点设计 ⭐ | {N} | 0.10 |
 | **总分** | **{X.X}** | {✅ pass / ❌ fail} (阈值 {Y.Y}) |
 
-### E-02 盲测
+### E-02 盲测（v11：7 维度）
 | 维度 | 分数 | 权重 |
 |------|------|------|
-| 凶手可识别度 | | 0.4 |
-| 动机清晰度 | | 0.3 |
-| 信息分发均衡度 | | 0.2 |
-| 无上帝视角断点 | | 0.1 |
+| 推理曲线匹配度 ⭐ | | 0.30 |
+| 动机清晰度（合作本：谜底清晰度） | | 0.15 |
+| 信息分发均衡度（合作本：信息互补度） | | 0.10 |
+| 无上帝视角断点 | | 0.10 |
+| 反转触发度 ⭐ | | 0.15 |
+| 玩家共情度 ⭐ | | 0.15 |
+| 卡点真实度 ⭐ | | 0.05 |
 | **总分** | **{X.X}** | {✅ / ❌} |
+| 合流可解性（仅合作本，硬门） | {PASS / FAIL} | - |
 
 ---
 
@@ -191,3 +210,4 @@ dashboard 是 trace 的"汇总视图"，主编剧每次更新时从 `_trace/` �
 
 ---
 **版本**：v9.1 / 2026-05-28
+**v11.1 补充**（2026-12-27）：路径改为 `工作区/`；评分表更新为 v11 维度并加合作本合流可解性硬门；agent 表补齐 29 个 agent

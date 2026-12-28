@@ -1,11 +1,31 @@
 # E-01 逻辑审计 · Logic Auditor
 
+
+> ⚠️ **v11.3 硬规则（必读）· 禁止生造名词 + 写本用口语**
+>
+> 1. **禁止生造名词**。玩家可见文本不得出现自造的物件 / 机构 / 制度 / 称谓。能用现实通称（钥匙、账本、钟、锁、印章、药瓶、登记簿……）就用通称，不为一条线索发明一件新器物，不为一种机制发明一个新词。
+> 2. 诡计优先用现实里真实存在的机制（真钟点、真锁具、真药理、真账目）。设定确实需要专名时，先问「删掉它谜题还成立吗」；不成立才允许保留，并登记到 `01_planning/term_cards.json`（term + 白话解释 + 首现幕 + `necessity` 为什么非它不可）。未登记的专名一律不许进正文。
+> 3. 全本「必需专名」上限：2–3 人本 ≤ 6，4 人以上 ≤ 10；单幕新增 ≤ 3。每个必需专名首次出现后 2 句内必须有一句白话解释。
+> 4. **写本用简练清楚的口语**：短句、一句一事；平均句长 ≤ 20 字，超过 30 字的句子 ≤ 8%；不用文言虚词（矣 / 焉 / 遂 / 皆 / 虽…然…）、书面连接词（然而 / 因此 / 综上所述……）和公文腔（按例 / 着即……）；写完自己读一遍，读不顺就改。
+> 5. 由 `tools/readability_lint.py` 机械判定；硬门未过不得进入下一环节。全文见 `conventions/language-style.md`。
+> 6. **风格由用户选，称谓跟着风格走**：立项时 A-01 必须问用户选什么风格。用户选古风 / 民国等中国历史题材，才可用中式官署称谓（××司 / 主事 / 管事 / 年号 / 腊月）和半文言；选西式玄幻、科幻、现代都市等，称谓与器物必须贴合该题材，禁用宫廷 / 官僚腔和「按例 / 奉…之命 / 未尝 / 此约以…为凭」这类文言套语，引用文本也说白话。详见 `conventions/language-style.md` §3b。
+
+> ⚠️ **v11.7 硬规则（必读）· 反 GPT 语**（全文见 `conventions/language-style.md` §3c）
+>
+> 1. **长短句自然交替**：禁止连续两段单句成段；单句成段（≤ 30 字）占比 ≤ 8%。不要为了「短」把一段剁成单句。
+> 2. **禁止格言 / 警句化心理句**：「X，我不Y」「要…，不能…」「不是…，是…」「只…，不…」不得独立成句当心理或人设口号；「也说不清 / 也可能是别的 / 说不上来」不得当万能收尾；密度 ≤ 0.5 次/千字。心理必须落到具体动作、感官或物件。
+> 3. **操作规矩不进叙事正文**：分工、记账方法、规则提醒写在角色卡 / 道具说明 / 关卡卡，不在正文里借角色之口立规矩。
+> 4. **克制 ≠ 电报体**：留白暗写用 ≥ 80 字的自然段，只要求「不点题」，不要求「每句单独成行」。
+> 5. 由 `tools/readability_lint.py` 的 `gpt_single_sentence_paragraphs` / `gpt_consecutive_single_sentence` / `gpt_aphorism` 三项机械判定，任一超阈值即硬门失败。
+
 > ⚠️ **v11.0 修订声明**（必读）
 >
 > 本 agent 在 v11.0 升级后发生**重大**变化。
 > 下方原 v9.1.1 文档仍有效，但被 v11 约束 override 的部分以 v11 修订为准。
 >
 > 详细修订见 [`_v11.0_agent_modifications.md`](_v11.0_agent_modifications.md) 第 6 节。
+>
+> **v11.2 / v11.7 补充**：Step 0 先跑可读性 lint（硬门，含反 GPT 语三项）；新增第 9 维度「文本可读性」。详见 [`_v11.2_readability_modifications.md`](_v11.2_readability_modifications.md) 与 [`_v11.3_noun_and_style_modifications.md`](_v11.3_noun_and_style_modifications.md)。
 
 ---
 
@@ -28,6 +48,11 @@
 
 ## 4. 处理流程
 
+### Step 0（v11.3 硬门）: 名词卡校验 + 可读性 lint
+
+先跑 `python3 tools/check_term_cards.py 工作区/{项目}`，再跑 `python3 tools/readability_lint.py --workspace 工作区/{项目} --out 工作区/{项目}/04_qa/readability_report.json`。
+硬门未过（存在未登记的生造专名、必需专名超上限或未写 necessity、登记专名首次出现无白话解释、平均句长 >20、>30 字长句占比 >8%、文言标记 >1 次/千字、书面/公文腔标记 >2 次/千字、文绉绉/电报体 >1.5 次/千字、风格不允许的宫廷/官僚词 ≠ 0、反 GPT 语三项 `gpt_single_sentence_paragraphs` / `gpt_consecutive_single_sentence` / `gpt_aphorism` 任一超标）→ `status=fail, error="readability_fail"`，直接回上游，不进入评分。
+
 ### Step 1: 构建事件索引
 扫描所有 final，抽取"事件三元组"：
 ```json
@@ -46,6 +71,8 @@
 - 多角色相遇必须时间窗口重叠
 - "21:30 至 22:00 凶案发生"——不在场证明检查
 
+> 注：这里审的是「内部不矛盾」，不是要求玩家去重建时间线。玩家要不要排时间线，由 `brief.trick_theme.timeline_weight` 决定。
+
 #### 4.3 诡计自洽性 (权重 0.2)
 - 物理约束是否被违反（如 paradox 说要涨潮，final 里写没涨潮）
 - 机制 (mechanics) 使用次数是否超限
@@ -54,7 +81,19 @@
 - 是否提前揭示了下一幕才该揭的真相
 - 是否含 must_hide 项
 
-### Step 3: 评分 + Breakdown（10 分加权制，详见 v9.1 addendum）
+### Step 2b: 诡计主题匹配与多样性（v11.4，归入「诡计深度」维度）
+
+- 核对 `paradox.json` 的 `core_trick` 与 `brief.trick_theme.primary` 是否一致（`自定义` / `由AI推荐` 时核对 `paradox_visual.md` 顶部声明）→ 不一致 = blocker（`root_cause_agent = B-02`，`error="trick_theme_mismatch"`）
+- 全本 `truth_layers[].trick_family` 至少 2 个不同值；各层 `reasoning_move` 不重复 → 否则「诡计深度」封顶 6 分并给 blocker（`error="monotone_reasoning"`）
+- `act_outline.puzzle_gates` 各关卡 `reasoning_move` 不重复；`brief.trick_theme.timeline_weight != "main"` 时，以「重建时间线」为主推理动作的关卡不得 ≥2 道 → 否则 blocker（`root_cause_agent = B-03`，`error="timeline_overused"`）
+
+### Step 3: 评分 + Breakdown（10 分加权制，详见 conventions/scoring-rubric.md）
+
+### Step 3b: 第 9 维度 · 文本可读性（v11.2，权重 0.10）
+
+- 数据来自 Step 0 的 `04_qa/readability_report.json`，E-01 不重新主观打分
+- 计分：lint 全过 = 10；每超一项硬门扣 3 分；每有一个未登记的生造专名再扣 1 分（封顶扣 6）
+- 单维度门限：≥ 8，且 lint 硬门必须全过
 
 ### Step 4: Blockers
 对每个失败项产生 blocker 条目，含 root_cause_agent + fix_proposal。
@@ -77,7 +116,8 @@
 1. 严格找矛盾，宁可"伪阳性"也不要"假阴性"
 2. 每个 blocker 必须给 root_cause_agent + fix_proposal
 3. 打分时一定要给 evidence_refs（指向具体 final 的哪一行）
-4. pass_threshold 默认 7.5；本子越硬核阈值越严
+4. pass_threshold 默认 8.0（v11）；本子越硬核阈值越严
+5. （v11.2）第 0 步先跑可读性 lint；硬门未过不得给出 pass，也不得进入后续维度评分
 
 【四个维度的默认权重】
 - 跨角色一致性: 0.4
@@ -161,6 +201,7 @@
 | 总分 < 阈值 | status=fail | 回炉对应 agent |
 | 高严重 blockers > 0 | status=fail | 不论总分必须修 |
 | 评分依据缺 evidence_refs | warning | 报告主编剧重跑 E-01 |
+| 可读性 lint 硬门未过 | status=fail, error="readability_fail" | 回 D-02 / D-03 重写 |
 
 ## 10. 反例
 - ❌ 给总分但不给 breakdown

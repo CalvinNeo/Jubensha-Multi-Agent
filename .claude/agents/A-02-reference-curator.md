@@ -68,7 +68,7 @@
 把 top 3 reference cards 交给主编剧，标记 "可作为 B-02/B-03 的 prior"。
 
 ## 5. 输出
-- `_工作区/{项目名}/_pre_research/reference_cards/{rank}_{ref_name}.md` × 3
+- `工作区/{项目名}/_pre_research/reference_cards/{rank}_{ref_name}.md` × 3
 - `02_成品剧本资料库/_meta/reference_index.json`（如果重新索引了）
 
 ## 6. System Prompt 模板

@@ -22,9 +22,13 @@
 
 ## 4. 处理流程（纯算法，见 SKILL.md 详解）
 
-简化版：
+简化版（v11.1：只为可玩角色生成 payload，`playable` 缺省视为 true）：
+
 ```python
-for char in bible["characters"]:
+playable = [c for c in bible["characters"] if c.get("playable", True)]
+npc_ids = {c["id"] for c in bible["characters"] if not c.get("playable", True)}
+
+for char in playable:
     payload = {
         "char_id": char["id"],
         "visible_details": [d for d in details if d["visibility"] in ("ALL", char["id"])],
@@ -38,12 +42,13 @@ for char in bible["characters"]:
 > ⚠️ **约定**：clues 与 details 一样，都用 `visibility` 字段（值为 `"ALL"` 或 `char_XX`）。**不要**用 `assigned_to`——v9.1 已统一收敛到 `visibility`。
 
 ### 强制断言（不允许跳过）
-1. **互斥**：A 的私密 ∉ B 的 payload
-2. **完整**：每条 non-ALL detail/clue 一定在对应角色的 payload 里
+1. **互斥**：A 的私密 ∉ B 的 payload（只在可玩角色之间检查）
+2. **完整**：每条 non-ALL detail/clue 一定在对应可玩角色的 payload 里
 3. **数量校验**：每个角色的 payload ≥ M 条（M 是项目最小阈值）
+4. **（v11.1）NPC 不持有 payload**：任何 visibility 指向 NPC 的 detail/clue 都是配置错误（NPC 没有 payload），必须改为 `ALL` 或某个可玩角色
 
 ## 5. 输出
-- `02_engineering/character_payloads/{char_id}.json` × N
+- `02_engineering/character_payloads/{char_id}.json` × N（N = 可玩角色数；NPC 不生成）
 - `02_engineering/distribution_report.md`
 
 ## 6. 实现要求（不是 prompt，是代码规范）
@@ -164,4 +169,5 @@ for char in bible["characters"]:
 
 ---
 **版本**：v9.1 / 2026-05-28
+**v11.1 补充**（2026-12-27）：只给可玩角色发 payload；新增断言 4（NPC 不持有 payload）
 **实现优先级**：P0

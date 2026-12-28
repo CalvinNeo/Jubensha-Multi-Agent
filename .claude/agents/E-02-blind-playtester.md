@@ -1,11 +1,31 @@
 # E-02 盲测玩家模拟 · Blind Playtester ⭐
 
+
+> ⚠️ **v11.3 硬规则（必读）· 禁止生造名词 + 写本用口语**
+>
+> 1. **禁止生造名词**。玩家可见文本不得出现自造的物件 / 机构 / 制度 / 称谓。能用现实通称（钥匙、账本、钟、锁、印章、药瓶、登记簿……）就用通称，不为一条线索发明一件新器物，不为一种机制发明一个新词。
+> 2. 诡计优先用现实里真实存在的机制（真钟点、真锁具、真药理、真账目）。设定确实需要专名时，先问「删掉它谜题还成立吗」；不成立才允许保留，并登记到 `01_planning/term_cards.json`（term + 白话解释 + 首现幕 + `necessity` 为什么非它不可）。未登记的专名一律不许进正文。
+> 3. 全本「必需专名」上限：2–3 人本 ≤ 6，4 人以上 ≤ 10；单幕新增 ≤ 3。每个必需专名首次出现后 2 句内必须有一句白话解释。
+> 4. **写本用简练清楚的口语**：短句、一句一事；平均句长 ≤ 20 字，超过 30 字的句子 ≤ 8%；不用文言虚词（矣 / 焉 / 遂 / 皆 / 虽…然…）、书面连接词（然而 / 因此 / 综上所述……）和公文腔（按例 / 着即……）；写完自己读一遍，读不顺就改。
+> 5. 由 `tools/readability_lint.py` 机械判定；硬门未过不得进入下一环节。全文见 `conventions/language-style.md`。
+> 6. **风格由用户选，称谓跟着风格走**：立项时 A-01 必须问用户选什么风格。用户选古风 / 民国等中国历史题材，才可用中式官署称谓（××司 / 主事 / 管事 / 年号 / 腊月）和半文言；选西式玄幻、科幻、现代都市等，称谓与器物必须贴合该题材，禁用宫廷 / 官僚腔和「按例 / 奉…之命 / 未尝 / 此约以…为凭」这类文言套语，引用文本也说白话。详见 `conventions/language-style.md` §3b。
+
+> ⚠️ **v11.7 硬规则（必读）· 反 GPT 语**（全文见 `conventions/language-style.md` §3c）
+>
+> 1. **长短句自然交替**：禁止连续两段单句成段；单句成段（≤ 30 字）占比 ≤ 8%。不要为了「短」把一段剁成单句。
+> 2. **禁止格言 / 警句化心理句**：「X，我不Y」「要…，不能…」「不是…，是…」「只…，不…」不得独立成句当心理或人设口号；「也说不清 / 也可能是别的 / 说不上来」不得当万能收尾；密度 ≤ 0.5 次/千字。心理必须落到具体动作、感官或物件。
+> 3. **操作规矩不进叙事正文**：分工、记账方法、规则提醒写在角色卡 / 道具说明 / 关卡卡，不在正文里借角色之口立规矩。
+> 4. **克制 ≠ 电报体**：留白暗写用 ≥ 80 字的自然段，只要求「不点题」，不要求「每句单独成行」。
+> 5. 由 `tools/readability_lint.py` 的 `gpt_single_sentence_paragraphs` / `gpt_consecutive_single_sentence` / `gpt_aphorism` 三项机械判定，任一超阈值即硬门失败。
+
 > ⚠️ **v11.0 修订声明**（必读）
 >
 > 本 agent 在 v11.0 升级后发生**重大**变化。
 > 下方原 v9.1.1 文档仍有效，但被 v11 约束 override 的部分以 v11 修订为准。
 >
 > 详细修订见 [`_v11.0_agent_modifications.md`](_v11.0_agent_modifications.md) 第 7 节。
+>
+> **v11.2 补充**：subagent 每幕新增输出「只能猜的词」；新增维度「理解摩擦」。详见 [`_v11.2_readability_modifications.md`](_v11.2_readability_modifications.md)。
 
 ---
 
@@ -61,6 +81,26 @@
 | 信息分发均衡度 | 0.2 | 看 payload 信息密度方差 + subagent 卡点位置 |
 | 无上帝视角断点 | 0.1 | 是否存在"超出所有 subagent 可见信息"的逻辑跳跃 |
 
+### Step 4b: 理解摩擦（v11.2，权重 0.10）
+
+汇总所有 subagent 的 `guessed_terms`：
+
+| 去重后的「只能猜的词」数 | 分数 |
+|---|---:|
+| 0–2 | 10 |
+| 3–5 | 6 |
+| >5 | 3 |
+
+- 同一个词被 ≥2 个 subagent 点名 → blocker：`root_cause_agent = B-04`（补名词卡）或 `C-02`（补 player_gloss）
+- 权重 0.10，从「推理曲线匹配度」的 0.30 里匀出
+
+### Step 4c: 诡计多样性记录（v11.4）
+
+盲测报告新增一节「玩家实际用到的诡计家族与推理动作」：逐关 / 逐层记录 subagent 是靠什么动作解出来的（空间排除 / 物证比对 / 账目复算 / 药理推算 / 文字解码 / 机关试错 / 证词互斥 / 身份辨认 / 动机排除 / 时间排序）。
+
+- 若 ≥2 道关卡都靠「时间排序」解出，且 `brief.trick_theme.timeline_weight != "main"` → blocker（`root_cause_agent = B-03`，`error="timeline_overused"`）
+- 把本本实际用过的家族与动作写进 trace，供下一本立项时避免重复推荐
+
 ### Step 5: Blockers
 对每个失败项给 root_cause_agent + fix_proposal + predicted_score_after_fix。
 
@@ -70,6 +110,27 @@
 ```
 
 同步 dashboard.md。
+
+## 4b. 合作解谜本（v11.1）
+
+当 brief.type = 合作解谜本 时，在上面流程之上叠加：
+
+1. **N = 可玩角色数**（`playable != false`）。NPC 不开 subagent、不写 session。
+2. **把握度字段改名**：subagent 每幕输出 `confidence_pct_on_solution`（对「谜底」的把握度，0–100），替代 `confidence_pct_on_killer`。推理曲线匹配度的计算逻辑不变。
+3. **合流 session（硬门）**：单人 session 跑完后，额外启动 **1 个合流 subagent**，按幕顺序拿到**全部可玩角色的全部材料**（公开线索 + 各自私密），输出最终结论：
+   - 主 agent 用 `paradox.truth_layers[].answer_statement` 对答案；
+   - 命中最终谜底 → 合流可解性 PASS；
+   - 未命中 → `status=fail, severity=critical, error="coop_unsolvable"`，无论其他维度分数多高，E-02 不通过。
+4. **维度改名**：`动机清晰度` → `谜底清晰度`（手法 + 动机 + 关键证据链是否说清）；`信息分发均衡度` → `信息互补度`（每名玩家是否都持有对方没有的关键线索，且并集覆盖所有 key_distinguishing_clues）。权重不变。
+5. **隔离不变**：合流 subagent 同样禁止读 Bible / 工作区文件，材料必须 inline。
+
+### subagent prompt（合流 session）
+
+- 身份：你是这场合作解谜本的联合调查组（两名调查者合流后的共同视角）。
+- 可见：下面提供的全部材料（两名玩家的材料合并）+ 公共线索。
+- 严格禁止：推测材料外的信息；调用任何工具读取工作区文件。
+- 每幕结束输出：已知事实清单（标 clue_id）/ 当前谜底假设（谁 / 怎么做到 / 为什么）/ `confidence_pct_on_solution` / `emotion_state` / `stuck_now` / `if_stuck_what` / `guessed_terms`（只能猜的词，v11.2）/ `cringe_lines`（读到明显「金句堆叠 / 假克制 / AI 腔」而出戏的原句，最多 3 条，v11.7）。
+- 最后一幕结束输出：「最终谜底陈述」（一句话）+ 支撑证据链 + 推理路径。
 
 ## 5. 输出
 - `_playtest/{char_id}_session.md` × N
@@ -107,6 +168,8 @@
 2. 当前推理（凶手是谁？动机？手法？）
 3. 你想问主持人的问题
 4. 你想质询其他玩家的问题
+5. 只能猜的词（guessed_terms）：这一幕里你读到、但材料没解释是什么的物件 / 机构 / 制度名，逐个列出；没有就写「无」（v11.2）
+6. 出戏的原句（cringe_lines）：这一幕里读起来像「AI 写的金句」「假克制」「端着说话」而让你出戏的句子，最多列 3 条原句；没有就写「无」（v11.7）
 
 【最后一幕结束】
 输出"我的最终结论"包括：
@@ -207,7 +270,9 @@
 | 总分 < 阈值 | status=fail | 走 blocker 修订 |
 | subagent 越权（读了 Bible） | status=fail, error="subagent_leak" | 必须重设计 prompt |
 | 0 名 subagent 推到凶手 | status=fail, severity=critical | 大改 |
+| 合流 session 未解出谜底（合作本） | status=fail, severity=critical, error="coop_unsolvable" | 回炉 C-02 / C-03 补关键线索后重跑 |
 | 所有 subagent 都推到（无难度） | warning: "too_easy" | 提示加难 |
+| ≥2 个 subagent 点名同一个看不懂的词 | status=fail, error="comprehension_friction" | 回 B-04 补名词卡或回 C-02 补 player_gloss |
 
 ## 10. 反例
 - ❌ 一个 subagent 同时扮演多个角色（自带上帝视角）
@@ -220,3 +285,4 @@
 
 ---
 **版本**：v9.1 / 2026-05-28
+**v11.1 补充**（2026-12-27）：新增 §4b 合作解谜本（N=可玩角色数 / confidence_pct_on_solution / 合流 session 硬门 / 维度改名）

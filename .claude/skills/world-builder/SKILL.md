@@ -48,18 +48,22 @@ Bible 锁版后 = 一切都不准擅自改（要改必须走 Bible v0.x → v0.(
 
 4. **must_reveal / must_hide 矩阵**：每一幕生成"必须揭示"和"必须隐藏"的清单，是 D-02 主笔的硬约束
 
+5. **名词卡（v11.3）**：同步产出 `01_planning/term_cards.json`。默认禁止造词；只有「删掉它谜题就不成立」的专名才登记，每项写 term / plain_explain（≤ 60 字白话，不含谜底）/ first_act / necessity / aliases。全本 ≤ 6（2–3 人本）或 ≤ 10（4 人以上），单幕新增 ≤ 3。
+
 ### Step 3: 自检（必跑）
 
 执行以下检查，任一失败必须报告：
 
 | 检查项 | 失败示例 |
 |--------|---------|
-| 每个 truth_layer 都有 killer | "第二轮还原没指定凶手" |
+| 每个 truth_layer 都有 killer（合作本 killer 可为 NPC，但必须存在于 characters） | "第二轮还原没指定凶手" |
+| （v11.1）可玩角色数 == brief.players；NPC 全部标 `playable: false` | "合作本 2 名玩家，characters 里却有 3 个 playable:true" |
 | 每个角色都有 bio_id 和 cog_id | "char_03 缺 cog_id" |
 | 每个 act 都有 must_reveal / must_hide | "act 3 没说必须隐藏什么" |
 | paradox 引用的角色都存在 | "诡计提到 char_07 但只有 5 个角色" |
 | 没有循环引用 | "char_01.cog_parent_ids → char_03 → char_01" |
 | sensitivity 范围合规 | "history.md 含未成年涉性内容但 brief 标了'不含未成年'" |
+| （v11.3）`term_cards.json` 存在，且 `python3 tools/check_term_cards.py 工作区/{项目}` 退出码为 0 | "Bible 造了 8 个新器物名，一个也没登记" |
 
 ### Step 4: 写盘
 
@@ -68,6 +72,7 @@ Bible 锁版后 = 一切都不准擅自改（要改必须走 Bible v0.x → v0.(
 ├── bible.json              ← 核心，只读
 ├── bible.md                ← 人类可读版
 ├── bible_appendix.json     ← 细节
+├── term_cards.json         ← 名词卡（v11.3，随 Bible 锁定）
 └── bible.lockfile          ← 包含 sha256 + 锁版时间戳
 ```
 
@@ -112,6 +117,7 @@ Bible 锁版后 = 一切都不准擅自改（要改必须走 Bible v0.x → v0.(
 - `01_planning/bible.json` (核心)
 - `01_planning/bible.md` (人类版)
 - `01_planning/bible_appendix.json`
+- `01_planning/term_cards.json`（v11.3 名词卡）
 - `01_planning/bible.lockfile`
 
 ## 与其他 skill 的协作
@@ -126,6 +132,7 @@ Bible 锁版后 = 一切都不准擅自改（要改必须走 Bible v0.x → v0.(
 - ❌ 跳过用户审批直接锁版
 - ❌ 锁版后偷偷改 `bible.json` 而不走修订流程
 - ❌ 自检失败但只 warning 不 block
+- ❌ 锁 Bible 时不产出 `term_cards.json`，或把「每幕能造几个新名词」当成配额
 
 ## 测试用例
 

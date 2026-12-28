@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "term_cards",
+  "description": "玩家可见专名的白话解释卡。默认禁止生造专名；只有删掉它谜题就不成立的词才登记。B-04 锁 Bible 时产出，随 Bible 一起锁定。",
+  "type": "object",
+  "required": ["schema_version", "project_name", "terms"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.1" },
+    "project_name": { "type": "string", "minLength": 1 },
+    "budget_total": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "terms": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["term", "plain_explain", "first_act", "necessity"],
+        "properties": {
+          "term": { "type": "string", "minLength": 2, "maxLength": 14 },
+          "plain_explain": { "type": "string", "minLength": 4, "maxLength": 60 },
+          "first_act": { "type": "integer", "minimum": 1 },
+          "necessity": { "type": "string", "minLength": 4, "maxLength": 120,
+                         "description": "为什么非它不可：删掉这个词，谜题的哪一环就不成立" },
+          "aliases": { "type": "array", "items": { "type": "string" }, "default": [] },
+          "category": { "type": "string", "enum": ["object", "institution", "place", "rule", "role"] }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

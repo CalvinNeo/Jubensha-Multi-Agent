@@ -2,7 +2,14 @@
 C-04 数据分发器 · Distributor
 把全量 details/clues 按 visibility 规则分发到每个角色的 payload。
 纯代码实现，零 LLM 调用——visibility 是布尔逻辑题，不需要语义理解。
+
+v11.1（合作解谜本）：
+- 只为可玩角色（playable != false）生成 payload；NPC（playable:false）不持有 payload。
+- 新增断言 3：任何指向 NPC 的私密归属都是配置错误。
+- 兼容 Python 3.9（from __future__ import annotations）。
 """
+from __future__ import annotations
+
 import json
 import hashlib
 import sys
@@ -29,26 +36,40 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def distribute(project_path: Path) -> None:
+def split_characters(bible: dict) -> tuple[list, list]:
+    """v11.1：按 playable 拆分可玩角色与 NPC。playable 缺省视为 True。"""
+    all_chars = bible.get("characters", [])
+    playable = [c for c in all_chars if c.get("playable", True)]
+    npcs = [c for c in all_chars if not c.get("playable", True)]
+    return playable, npcs
+
+
+def distribute(project_path: Path, version_suffix: str = "") -> None:
+    """version_suffix='' → v1 原行为（bible.json / clues.json / ...）。
+    传入 '_v2' → 读 bible_v2.json / clues_v2.json / details_v2.json / mechanics_v2.json，
+    输出 character_payloads_v2/ 与 distribution_report_v2.md。纯路径切换，分发逻辑不变。"""
     project_path = Path(project_path)
+    s = version_suffix
 
     # ── Step 1: 读全量 ──────────────────────────────────────────────────────
-    bible_path = project_path / "01_planning/bible.json"
+    bible_path = project_path / f"01_planning/bible{s}.json"
     bible = _read_json(bible_path)
-    mechanics_raw = _read_json(project_path / "02_engineering/mechanics.json")
-    clues_raw = _read_json(project_path / "02_engineering/clues.json")
-    details_raw = _read_json(project_path / "02_engineering/details.json")
+    mechanics_raw = _read_json(project_path / f"02_engineering/mechanics{s}.json")
+    clues_raw = _read_json(project_path / f"02_engineering/clues{s}.json")
+    details_raw = _read_json(project_path / f"02_engineering/details{s}.json")
 
     # 兼容顶层是 dict（含 "mechanics"/"clues"/"details" 键）或直接是列表两种格式
     mechanics = mechanics_raw.get("mechanics", mechanics_raw) if isinstance(mechanics_raw, dict) else mechanics_raw
     clues = clues_raw.get("clues", clues_raw) if isinstance(clues_raw, dict) else clues_raw
     details = details_raw.get("details", details_raw) if isinstance(details_raw, dict) else details_raw
 
-    characters = bible["characters"]
+    # v11.1：只给可玩角色发 payload，NPC 不持有 payload
+    characters, npcs = split_characters(bible)
+    npc_ids = {c["id"] for c in npcs}
     bible_sha = _sha256(bible_path)
 
     # ── Step 2: 分发（每角色一份 payload）──────────────────────────────────
-    output_dir = project_path / "02_engineering/character_payloads"
+    output_dir = project_path / f"02_engineering/character_payloads{s}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     for char in characters:
@@ -80,29 +101,41 @@ def distribute(project_path: Path) -> None:
         _write_json(output_dir / f"{cid}.json", payload)
 
     # ── Step 3: 强制断言检查 ────────────────────────────────────────────────
-    errors = _run_assertions(characters, details, output_dir)
+    errors = _run_assertions(characters, details, clues, output_dir, npc_ids)
 
     # ── Step 4: 输出分发报告 ────────────────────────────────────────────────
-    _write_report(project_path, bible, characters, details, clues, mechanics, errors)
+    _write_report(project_path, bible, characters, npcs, details, clues, mechanics, errors, s)
 
+    report_name = f"distribution_report{s}.md"
     if errors:
-        print(f"❌ 分发完成，但有 {len(errors)} 条断言错误，请检查 distribution_report.md")
+        print(f"❌ 分发完成，但有 {len(errors)} 条断言错误，请检查 {report_name}")
         for e in errors:
             print(f"  · {e}")
         sys.exit(1)
     else:
-        print(f"✅ 分发完成，共 {len(characters)} 个角色 payload，断言全部通过")
-        print(f"   报告：{project_path / '02_engineering/distribution_report.md'}")
+        print(
+            f"✅ 分发完成，共 {len(characters)} 个可玩角色 payload"
+            f"（NPC {len(npcs)} 个，不分发），断言全部通过"
+        )
+        print(f"   报告：{project_path / '02_engineering' / report_name}")
 
 
-def _run_assertions(characters: list, details: list, output_dir: Path) -> list[str]:
+def _run_assertions(
+    characters: list,
+    details: list,
+    clues: list,
+    output_dir: Path,
+    npc_ids: set | None = None,
+) -> list[str]:
     """
     返回错误信息列表。列表为空表示全通过。
 
-    断言 1：互斥检查——A 的私密细节不能出现在 B 的 payload 里。
-    断言 2：完整性检查——每条 visibility != "ALL" 的细节必须分到对应角色。
+    断言 1：互斥检查——A 的私密细节不能出现在 B 的 payload 里（只在可玩角色之间检查）。
+    断言 2：完整性检查——每条 visibility != "ALL" 的细节/线索必须分到对应可玩角色。
+    断言 3（v11.1）：NPC 不持有 payload——visibility 指向 NPC 一律是配置错误。
     """
     errors = []
+    npc_ids = npc_ids or set()
 
     # 读所有已生成的 payload
     payloads = {}
@@ -130,15 +163,42 @@ def _run_assertions(characters: list, details: list, output_dir: Path) -> list[s
                     f"[互斥越权] 细节 {did} 属于 {c_a['id']} 但出现在 {c_b['id']} 的 payload"
                 )
 
-    # 断言 2：完整性检查
+    # 断言 3：NPC 归属检查（先于完整性，错误消息更明确）
+    for item in details:
+        vis = item.get("visibility")
+        if vis in npc_ids:
+            errors.append(
+                f"[NPC 归属] 细节 {item['id']} 的 visibility 指向 NPC {vis}；"
+                f"NPC 不持有 payload，请改为 ALL 或某个可玩角色"
+            )
+    for item in clues:
+        vis = item.get("visibility")
+        if vis in npc_ids:
+            errors.append(
+                f"[NPC 归属] 线索 {item['id']} 的 visibility 指向 NPC {vis}；"
+                f"NPC 不持有 payload，请改为 ALL 或某个可玩角色"
+            )
+
+    # 断言 2：完整性检查（细节）
     for d in details:
         vis = d.get("visibility")
-        if vis and vis != "ALL":
+        if vis and vis != "ALL" and vis not in npc_ids:
             owner_payload = payloads.get(vis, {})
             owner_ids = {x["id"] for x in owner_payload.get("visible_details", [])}
             if d["id"] not in owner_ids:
                 errors.append(
                     f"[完整性丢失] 细节 {d['id']} 应属于 {vis} 但未出现在其 payload"
+                )
+
+    # 断言 2b：完整性检查（线索）
+    for c in clues:
+        vis = c.get("visibility")
+        if vis and vis != "ALL" and vis not in npc_ids:
+            owner_payload = payloads.get(vis, {})
+            owned_ids = {x["id"] for x in owner_payload.get("owned_clues", [])}
+            if c["id"] not in owned_ids:
+                errors.append(
+                    f"[完整性丢失] 线索 {c['id']} 应属于 {vis} 但未出现在其 payload"
                 )
 
     return errors
@@ -148,18 +208,21 @@ def _write_report(
     project_path: Path,
     bible: dict,
     characters: list,
+    npcs: list,
     details: list,
     clues: list,
     mechanics: list,
     errors: list[str],
+    version_suffix: str = "",
 ) -> None:
-    output_dir = project_path / "02_engineering/character_payloads"
+    s = version_suffix
+    output_dir = project_path / f"02_engineering/character_payloads{s}"
     lines = [
         "# C-04 分发报告",
         f"\n生成时间：{_now()}",
-        f"\nBible 版本：{bible.get('version', 'unknown')} · 项目：{bible.get('project_name', '未命名')}",
+        f"\nBible 版本：{bible.get('version', 'unknown')} · 项目：{bible.get('project_name') or (bible.get('project') or {}).get('name') or '未命名'}",
         "\n---\n",
-        "## 每角色分配概览\n",
+        "## 每角色分配概览（仅可玩角色）\n",
         "| 角色 ID | 角色名 | 私密细节 | 公共细节 | 私密线索 | 公共线索 | 受影响机制 |",
         "|---------|--------|---------|---------|---------|---------|---------|",
     ]
@@ -201,8 +264,25 @@ def _write_report(
                     f"\n⚠️ **均衡警告**：最多私密细节角色是平均值的 {ratio:.1f} 倍，建议检查信息量分布。"
                 )
 
+    # v11.1：NPC 段
+    if npcs:
+        npc_list = "、".join(f"{n['id']}（{n.get('display_name', '')}）" for n in npcs)
+        lines.append(f"\n## NPC（v11.1，不生成 payload）\n")
+        lines.append(f"- NPC 数：{len(npcs)}")
+        lines.append(f"- NPC 列表：{npc_list}")
+
+    # v11.1：过期 payload 提示
+    playable_ids = {c["id"] for c in characters}
+    stale = sorted(p.stem for p in output_dir.glob("*.json") if p.stem not in playable_ids)
+    if stale:
+        lines.append(
+            f"\n⚠️ **过期 payload**：{', '.join(stale)}"
+            f"（对应角色已非可玩或已删除），请人工清理。"
+        )
+
     lines.append(f"\n---\n\n## 全局统计\n")
-    lines.append(f"- 角色总数：{len(characters)}")
+    lines.append(f"- 可玩角色数：{len(characters)}")
+    lines.append(f"- NPC 数：{len(npcs)}")
     lines.append(f"- 细节总数：{len(details)}（公共 {total_public_d} + 私密 {total_private}）")
     lines.append(f"- 线索总数：{len(clues)}")
     lines.append(f"- 机制总数：{len(mechanics)}")
@@ -215,14 +295,16 @@ def _write_report(
     else:
         lines.append("✅ 互斥检查：通过")
         lines.append("✅ 完整性检查：通过")
+        lines.append("✅ NPC 归属检查：通过" if npcs else "✅ NPC 归属检查：无 NPC，跳过")
 
-    report_path = project_path / "02_engineering/distribution_report.md"
+    report_path = project_path / f"02_engineering/distribution_report{s}.md"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("用法: python3 distributor.py <project_path>")
+        print("用法: python3 distributor.py <project_path> [version_suffix 如 _v2]")
         sys.exit(1)
-    distribute(Path(sys.argv[1]))
+    suffix = sys.argv[2] if len(sys.argv) >= 3 else ""
+    distribute(Path(sys.argv[1]), suffix)
