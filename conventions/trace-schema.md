@@ -28,7 +28,7 @@ _trace/2026-05-28T10-30-15Z_E-02_blind-playtest.json
   "properties": {
     "schema_version": { "const": "1.0" },
     "trace_id":       { "type": "string", "description": "uuid v4" },
-    "agent_id":       { "type": "string", "pattern": "^([A-F]-\\d{2}|MASTER)$", "description": "agent ID；MASTER = 主编剧自身的调度 / 改造动作" },
+    "agent_id":       { "type": "string", "pattern": "^([A-IM]-\\d{2}|MASTER)$", "description": "agent ID；MASTER = 主编剧自身的调度 / 改造动作" },
     "agent_name":     { "type": "string" },
     "action":         { "type": "string", "description": "具体动作，如 build_bible / draft_act2_char01" },
     "params":         { "type": "object", "description": "调用参数，便于复现" },
@@ -138,7 +138,11 @@ _trace/2026-05-28T10-30-15Z_E-02_blind-playtest.json
 | D-02 / D-03 | `readability.new_terms_act` | 本幕新专名数 |
 | D-02 / D-03 | `readability.unexplained_terms` | 未解释的新专名数 |
 | D-02 / D-03 | `readability.lint_passed` | 硬门是否全过（false → status=fail） |
-| D-03 | `readability.regression_vs_draft` | 终稿指标是否比粗稿差 |
+| D-03 | `readability.regression_vs_draft` | 是否新增硬门失败；合句后均值在上限内升高不算退步 |
+| D-03 | `readability.rhythm_review` | 连续短句所在卡号或页名、复读结论及保留或重写理由 |
+| D-02 / D-03 / F-01 | `readability.empty_tail` | 明确无信息的段尾数；非零退修，不补位 |
+| D-02 / D-03 / F-01 | `readability.notice_register` | 通告腔命中数；仅明确允许旧式语体时不拦截 |
+| D-03 / E-01 / F-01 | `readability.tail_review` | 待复核段尾数；在 `rhythm_review` 记录页名、来源或视角依据和删留理由 |
 | E-01 | `readability_report_ref` | 指向 `04_qa/readability_report.json` |
 | E-02 | `guessed_terms_unique` | 全本去重后的「只能猜的词」数 |
 | E-02 | `guessed_terms_shared` | 被 ≥2 个 subagent 点名的词（→ blocker） |

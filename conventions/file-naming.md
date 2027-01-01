@@ -43,6 +43,8 @@
 │   │   └── act2/...
 │   ├── finals/
 │   │   └── (同 drafts 结构)
+│   ├── cards/
+│   │   └── evidence.json     ← D-03 审定的卡名和正文，按原线索编号索引
 │   └── production_report.md
 ├── 04_qa/
 │   ├── consistency_report.md

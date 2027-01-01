@@ -21,7 +21,7 @@
 |------|---------|---------|
 | 跨角色一致性 | 0.18 | 比对所有 final，找事件三元组冲突 |
 | 时间线一致性 | 0.13 | 同一角色不同时刻位置/动作冲突（内部一致性审计，不等于玩家要重建时间线） |
-| 诡计自洽性 | 0.10 | 检查 paradox 的物理约束是否被违反 |
+| 诡计自洽性 | 0.10 | 物理可行；人物依据当时所知行动，目标、替代方案与代价说得通 |
 | 信息泄露控制 | 0.05 | 是否提前暴露下一幕真相 / 含 must_hide 项 |
 | **诡计深度** ⭐ v11 | **0.14** | 至少 ≥3 层真相 / 多层间区分线索充足 |
 | **反转点存在度** ⭐ v11 | **0.09** | reversal_points ≥2 且都晚于 act_1 ¾ |
@@ -71,11 +71,11 @@
 
 #### 文本可读性（0.10）⭐ v11.2
 
-数据来自 `04_qa/readability_report.json`（`tools/readability_lint.py` 的输出），E-01 不重新主观打分。
+数据来自 `04_qa/readability_report.json`（`tools/readability_lint.py` 的输出），E-01 不重新主观打分。句长是上限，不是优化目标；在上限以内自然合句不扣分，拆得更短不加分。`rhythm_review` 交给 D-03 逐条复读，不折算成分数。
 
 | 分数 | 标准 |
 |------|------|
-| 10 | lint 硬门全过：生造专名 0、必需专名在上限内且都有 necessity 与白话解释、口语指标全达标、反 GPT 语三项全达标（v11.7） |
+| 10 | `language-style.md` §5 的硬门全部通过，含正文与审定卡面的 `gpt_split_source` 检查 |
 | 7–9 | 每超一项硬门扣 3 分；每有一个未登记的生造专名再扣 1 分（封顶扣 6） |
 | 0–4 | 存在 ≥10 个未登记专名，或必需专名超上限一倍以上 |
 
@@ -86,6 +86,7 @@
 - 商业本：8.5
 - demo 本：7.0
 - 单维度最低：**诡计深度 ≥7 + 推理深度 ≥7 + 文本可读性 ≥8**（任一不达标整体不通过）
+- **人物因果**：按 `data-contracts.md` §9 逐层做反事实核验。`broken_motive` / `choice_not_supported` 均为阻断项，不能用高分抵消。
 
 ---
 
@@ -94,7 +95,7 @@
 | 维度 | 默认权重 | 评判方式 |
 |------|---------|---------|
 | **推理曲线匹配度** ⭐ v11 替代 | **0.20** | 对比 depth_targets：subagent 每幕"猜中把握度" |
-| 动机清晰度 | 0.15 | 仅在最后一幕评：subagent 是否推对动机 |
+| 动机清晰度 | 0.15 | 揭晓前能否用选择留下的证据讲清原因、取舍与后果，允许不同的价值判断 |
 | 信息分发均衡度 | 0.10 | subagent 间信息密度方差 |
 | 无上帝视角断点 | 0.10 | 是否存在超出可见信息的逻辑跳跃 |
 | **反转触发度** ⭐ v11 | **0.15** | subagent 是否在反转点真的"惊讶" |
@@ -173,7 +174,7 @@ deviation[act] = |avg_confidence[act] / 100 - depth_targets["act_K_solvable_pct"
 
 ### 理解摩擦评分细则 ⭐ v11.2
 
-每个 subagent 每幕输出 `guessed_terms`（读到但材料没解释是什么的物件 / 机构 / 制度名）。全本去重后计数。同时收集 `cringe_lines`（让 subagent 出戏的「金句堆叠 / 假克制」原句，v11.7）：只用于回流 D-02 / D-03 改写，不计入本维度扣分；若 ≥2 个 subagent 报出同类问题，记入 E-02 报告的 issues（low）。
+每个 subagent 每幕输出 `guessed_terms`（读到但材料没解释是什么的物件 / 机构 / 制度名）。全本去重后计数。同时收集 `cringe_lines`（让 subagent 出戏的「同一件事被拆碎 / 答非所问 / 金句堆叠 / 假克制」原句，v11.7）：只用于回流 D-02 / D-03 改写，不计入本维度扣分；若 ≥2 个 subagent 报出同类问题，记入 E-02 报告的 issues（low）。
 
 | 去重后的词数 | 分数 |
 |---|---:|
@@ -188,6 +189,7 @@ deviation[act] = |avg_confidence[act] / 100 - depth_targets["act_K_solvable_pct"
 - 默认：**8.0**
 - 单维度最低：**推理曲线匹配度 ≥7**（这项不达标整体不通过）
 - 硬门（v11.2）：≥2 个 subagent 点名同一个看不懂的词 → 不通过
+- **揭晓前复述**：按 `data-contracts.md` §9 核对玩家原答。拿掉算式只能报名字、靠未发材料或复盘才讲清的，`elimination_only`，`passed=false`。合作本按合流原答判断，计入「谜底清晰度」，不增加权重。
 
 ---
 
@@ -286,7 +288,7 @@ deviation[act] = |avg_confidence[act] / 100 - depth_targets["act_K_solvable_pct"
 
 **硬门（不计入加权总分，未过即 FAIL）：**
 
-- **合流可解性**：合流 session 必须命中最终谜底的 `answer_statement`；未命中 = critical blocker（`coop_unsolvable`），`passed=false`，不论总分多少。
+- **合流可解性**：合流 session 在揭晓前命中各层 `answer_statement` 的事实和因果，并通过复述；只命中部分层、靠报答案的提示才命中或未命中 = critical blocker（`coop_unsolvable`），`passed=false`，不论总分多少。
 - 推理曲线匹配度 ≥ 7（沿用 v11 单维度门限）。
 - 把握度字段用 `confidence_pct_on_solution` 替代 `confidence_pct_on_killer`。
 

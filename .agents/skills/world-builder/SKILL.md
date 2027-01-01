@@ -36,13 +36,13 @@ Bible 锁版后 = 一切都不准擅自改（要改必须走 Bible v0.x → v0.(
 
 ### Step 2: 整合
 
-按 `04_schemas/bible.schema.json` 的结构拼装。关键拼装动作：
+按 `schemas/bible.schema.json` 的结构拼装。关键拼装动作：
 
 1. **核心 vs 附录拆分**：把 Bible 拆成两份
    - `bible.json` （核心，<= 300 行，所有下游 agent 都会读）
    - `bible_appendix.json` （细节，可按需点查，不进默认上下文）
 
-2. **truth_layers 编号化**：把悖论架构师的 truth_layers 数组打 ID（`tl_01`, `tl_02`...）
+2. **truth_layers 编号化**：把悖论架构师的 truth_layers 数组打 ID（`tl_01`, `tl_02`...）。保留各层 `motive_chain` 与 `choice_clues`，对照 `history.md` 核对消息到达、人物决定和后果的顺序；不能给人物尚未得知的理由。
 
 3. **角色 ID 标准化**：所有角色统一用 `char_XX` 编号，原始姓名进 `display_name` 字段
 
@@ -57,6 +57,8 @@ Bible 锁版后 = 一切都不准擅自改（要改必须走 Bible v0.x → v0.(
 | 检查项 | 失败示例 |
 |--------|---------|
 | 每个 truth_layer 都有 killer（合作本 killer 可为 NPC，但必须存在于 characters） | "第二轮还原没指定凶手" |
+| 按 `conventions/data-contracts.md` §9 逐层说明为什么不走更容易的路，哪条行动证据能区别另一种解释 | "已经知道每晚查验，计划要靠当晚无人查验才会成功" |
+| 新合作本或真相修订的候选目录运行 `python3 tools/check_truth_evidence.py 工作区/{项目}`，通过后才可提请锁版 | "动机卡过了这道锁才发，或者只在不能出示的私卡上" |
 | （v11.1）可玩角色数 == brief.players；NPC 全部标 `playable: false` | "合作本 2 名玩家，characters 里却有 3 个 playable:true" |
 | 每个角色都有 bio_id 和 cog_id | "char_03 缺 cog_id" |
 | 每个 act 都有 must_reveal / must_hide | "act 3 没说必须隐藏什么" |
@@ -98,12 +100,12 @@ Bible 锁版后 = 一切都不准擅自改（要改必须走 Bible v0.x → v0.(
 
 锁版后任何修改都不能直接覆盖 `bible.json`：
 
-1. 创建 `bible_v0.2_proposal.json` （diff 形式）
+1. 创建 `_meta/bible_fix_proposals/{timestamp}_{blocker_id}.md`，注明待改的因果、证据批次与下游影响；候选工作区与旧锁版分开
 2. 标注修订原因（来自哪个 QA report / 用户要求）
 3. 用 AskUserQuestion 让用户审批
 4. 审批通过后，归档 `bible_v0.1.json` 到 `_archive/`，新版生效
 
-详见 `05_conventions/data-contracts.md`。
+详见 `conventions/data-contracts.md` §3.1、§9。
 
 ## 输入 / 输出
 

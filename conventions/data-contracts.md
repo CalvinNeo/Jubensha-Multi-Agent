@@ -16,7 +16,7 @@ Stage 0:    用户对话
             ↓
 Stage A:    前研部 (genre-router → reference-curator → inspiration-archivist)
             ↓ project_brief.json + reference_cards/
-Stage B:    策划部 (historian + paradox-architect → structure-designer → world-builder)
+Stage B:    策划部 (historian → paradox-architect → structure-designer → world-builder)
             ↓ 结构设计完成（B-03 output）
 Stage B.5:  ★ 体验架构 (M-01 experience-director) [Bible 锁版前]
             ↓ experience_blueprint.json (用户审批)
@@ -67,7 +67,7 @@ Stage 0':   发版交付给用户
 - `01_planning/bible_appendix.json`
 - `01_planning/bible.lockfile`
 
-**质量门**：bible.lockfile 存在 + user_approved=true，才能进 Stage C
+**质量门**：按 §9 复核人物的选择与证据，再交用户审批。bible.lockfile 存在 + user_approved=true，才能进 Stage C。
 
 ---
 
@@ -130,7 +130,10 @@ Stage 0':   发版交付给用户
 - `03_production/_cognitive/char_NN.json` × N
 - `03_production/drafts/actK/char_NN.md` × (N × M)
 - `03_production/finals/actK/char_NN.md` × (N × M)
+- `03_production/cards/evidence.json`（线索编号 → `{"name": "卡名", "text": "审定文字"}`，无权限字段）
 - `03_production/production_report.md`
+
+卡面是呈现层。工程层保留事实、编号、归属、幕次与发放事件。按 C-04 的授权逐卡取稿，D-03 只接收本次可见的文字。由调度代码按原编号汇总，E-01 核实事实及图文合读没有增删证据。不能用审定稿改写 canonical。E-02、F-01、M-04 和网页按同一编号取审定文字，不再从诡计草案或工程文案拷贝。
 
 **M 部门出口产物**：
 - `06_multimodal/media_manifest.json`（所有素材注册表）
@@ -145,18 +148,18 @@ Stage 0':   发版交付给用户
 ---
 
 ### Stage E 入口契约
-**必备文件**：所有 `finals/actK/char_NN.md`
+**必备文件**：所有 `finals/actK/char_NN.md` 及 `cards/evidence.json`；按 `language-style.md` §5 用审定版复检。
 
 **出口产物**：
 - `04_qa/consistency_report.md` (E-01 评分)
 - `04_qa/playtest_report.md` (E-02 评分)
 
-**质量门**：两份报告的 overall_score ≥ pass_threshold（或用户强制特许），才能进 Stage F
+**质量门**：两份报告的 overall_score ≥ pass_threshold（或用户强制特许），且 §9 的人物因果审计与揭晓前复述均通过，才能进 Stage F。局部改字、图文复核不代替整本验收。
 
 ---
 
 ### Stage F 入口契约
-**必备文件**：finals/ + bible.json + 两份 QA report (pass) + media_manifest.json
+**必备文件**：finals/ + cards/evidence.json + bible.json + 两份 QA report (pass) + media_manifest.json。验收后改过正文或卡面，须重新对改动的版本做审计和盲测。
 
 **出口产物**：`05_delivery/` + `06_multimodal/` + `07_dm_console/` 完整套件
 
@@ -245,14 +248,14 @@ Stage 0':   发版交付给用户
 | **C-05** | bible + clues + mechanics | finals / character_payloads |
 | D-01 | bible 中该角色字段 | 其他角色字段 |
 | D-02 | 自己 char 的 payload + cognitive + canonical（只读） | 其他角色任何文件 |
-| D-03 | 自己 char 的 draft + voice_card | 其他角色任何文件 |
+| D-03 | 自己 char 的 draft + voice_card；卡面任务另给当前批次一张授权卡的文字切片 | 其他角色任何文件、整本卡面库 |
 | **M-02** | canonical（只读）+ experience_blueprint + prop_briefs | finals / character_payloads |
 | **M-03** | canonical（只读）+ experience_blueprint | finals / character_payloads |
-| **M-04** | canonical（只读）+ experience_blueprint + DM手册 | finals / character_payloads |
-| E-01 | finals + bible | playtest_report |
-| E-02 主 agent | finals + payload + bible（对答案） | canonical（不应看到答案） |
+| **M-04** | canonical（只读）+ experience_blueprint + DM手册 + 审定卡面 | finals / character_payloads |
+| E-01 | finals + 审定卡面 + 对应工程线索 + bible | playtest_report |
+| E-02 主 agent | finals + payload + 经代码分发的审定卡面 + bible（对答案） | canonical（不应看到答案） |
 | E-02 subagent | 仅自己 char 的 session.md（inline） | 工作区任何文件 |
-| F-01 | finals + bible + QA reports + media_manifest | - |
+| F-01 | finals + 审定卡面 + 工程发放表 + bible + QA reports + media_manifest | - |
 | **I-01** | canonical（只读）+ 06_multimodal/ + 07_dm_console/ | finals / character_payloads |
 | G-01/G-02 | canonical（只读）+ 05_delivery/ | - |
 | H-01 | 05_delivery/packets/ + public_clues/ | canonical |
@@ -301,3 +304,24 @@ Stage 0':   发版交付给用户
 - `project_brief.json` 新增字段：`readability`（A-01）、`trick_theme`（v11.4，A-01 必问：`primary` / 可选 `secondary` / `custom` / `timeline_weight`；默认 `timeline_weight = supporting`，时间线只作辅助核对）。
 - 质量门：可读性 lint 硬门全过才能进 Stage E / E-02；`名词卡.md` 缺失禁止发版。
 - 回滚：`brief.depth_mode = "fallback_v9.1.1"` 时跳过可读性门。
+
+## 9. 真相从人物的选择开始
+
+适用于有案件或隐情的本。写作时从人走到现场，玩家从现场追到人。保留用户选的诡计主题和可验证的物理限制。数学能帮人发现说法不对，不能代替人物为什么这样做。
+
+### 锁版前
+
+1. **B-01 / B-02**：按当事人当时知道的事写 `truth_layers[].motive_chain`。把事情发生、消息到达、人物决定分开。先说过去谁欠了谁、现在想改变什么、今天有什么变化，再写他选了什么、放弃了哪条更容易的路、指望得到什么、实际让谁付了代价。误判、犹豫和自欺可以成立，必须有来由。协作、误会和各自行动要分开写。
+2. **反过来试一次**：换个人是否也能照做？去掉触发消息，人物还会照原计划行动吗？如果他知道有例行检查，计划为何仍值得一试？直接说明、求助、等一等又会怎样？有更简单的路就让他走，除非已有证据能解释他为什么不走。不能为保住机关临时加禁令，或让后来的消息解释早先的决定。
+3. **B-03 / B-04**：在 `paradox_visual.md` 记下最强的另一种解释，以及哪处主动行为使两种解释产生不同后果。把计划、尝试、撤回、改口等痕迹列入 `key_distinguishing_clues`，用 `choice_clues` 标出其中能辨认选择的卡号。写进 `paradox.json` 与 Bible 的对应层，不另发一套答案。证据可以间接，不能仅靠有机会、剩下一个人、认罪书或作者断言。
+4. **合作本**：在 `act_outline.json` 的 `clue_schedule` 写明卡号、幕、归属、实际发放批次，关卡依赖写入 `feeds` 或该关 `key_clues`，过关才给的卡写入 `unlock_clues`。至少一道关卡要让玩家解释行为，用双方证据辨别两种都说得通的猜想。只答对人名、路线、重量和时刻不能通关。共同还原需要的证据最迟在末锁提交前给齐；更早要问，就更早给。判定事实与依据，不判玩家赞成谁。
+
+`puzzle_gates` 按实际作答顺序排。幕次 `act`（关卡兼容 `after_act`）从 1 开始，卡与关的 `segment` 都从本幕第 0 段算起，含讨论和作答段。纸本用相同的次序标出发卡与收答；同幕缺段号不能证明先后。`visibility` 填 `ALL` 或一个可玩角色 ID；不可出示的卡标 `shareable: false`。每张 `choice_clues` 必须明确关联作答关卡，`feeds: ["joint_reconstruction"]` 指末锁。按最早依赖检查，同一层分多关时，区分证据最晚在该层最后一关前给齐。
+
+### 写作、验收与交付
+
+- **C-02 / C-04 / D**：先验证线索对应的行动确实发生且留得下这个痕迹。卡面只写可观察的动作、物件、原话和来源。沿用代码分发，写手只看自己的切片。不能把内部理由、标准答案或不可出示的私事当成合流必需输入。删去无用感想，保留改变选择的事实。尾声交代后果，给当事人回应的机会，不替玩家总结道理。
+- **结构检查**：合作本 B-04 锁版前运行 `python3 tools/check_truth_evidence.py 工作区/{项目}`；有网页候选时，E-01 和交付前加 `--book <候选JSON>` 核对实际发卡段、归属、能否出示。无网页时按相同标准对纸本与开放码批次逐项核对。工具只查编号、归属和先后，不能判断动机、证词真假或文本有没有代答。旧稿缺字段须在下次真相修订时补齐，不回填已锁 Bible 或修改历史评分。
+- **E-01**：在 `consistency_report.md` 留下每层的触发依据、最省事的替代方案、预期与实得、受影响者、两种解释各自预言的行为和能区分它们的原文。指出每条证据最多能说明什么。能做到不等于做过，值得怀疑不等于有罪。因果倒置、无依据的预知、与目标冲突却未解释，记 `broken_motive`；只能排除或到揭晓才给依据，记 `choice_not_supported`。前者回 B-01/B-02，后者回 B-03/C-02；缺陷来自锁版事实，走 §3.1。
+- **E-02**：不展示答案、提示、保底、复盘或未发卡，按真实批次先收原答。合流只合并此时允许共享的信息，不能要求单人猜出同伴手里的证据。再请玩家不念数字和算式，用自己的话解释谁为什么改了主意或坚持原计划、另一条路为什么没走、谁承担了后果，指出改变判断的证据。`playtest_report.md` 保留原答、证据与仍有分歧的判断。只算出了人，事后听了复盘才觉得合理，记 `elimination_only`，不通过。无需玩家背诵动机原句、赞同角色或得出一致的道德评价。
+- **F-01**：必要依据和叙事后果不得只留在 DM 备注、保底提示或某档尾声。动机、证据批次或判定变更后，旧 QA 不可沿用；不得在打包时自行补剧情。

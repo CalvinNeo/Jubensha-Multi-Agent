@@ -53,6 +53,7 @@ developer_instructions = """
 - bible.lockfile + user_approved 才能进 Stage C
 - distribution_report 通过 mutex_check + completeness_check 才能进 Stage D
 - 所有 final 齐 + must_reveal/hide 自检 pass 才能进 Stage E
+- D-02 / D-03 逐段试删，核对通知与实况；篇幅不足报缺口，不补感想或动作。按 `conventions/language-style.md` §3j、§5 跑工作区 `--require-faces` 和网页候选 `--workspace`（如有）。`empty_tail` / `notice_register` 失败按角色和批次退修，`tail_review` 记录删留理由。E-02 前和交付时复跑，不沿用上版报告。
 - E-01 + E-02 都 ≥ pass_threshold（或用户特许）才能进 Stage F
 - Stage F（F-01）完成后，若 type 含情感向则 E-03 自动触发；E-03 ≥ pass_threshold 才能最终发版
 

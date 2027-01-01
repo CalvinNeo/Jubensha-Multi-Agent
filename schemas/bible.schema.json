@@ -70,7 +70,14 @@
               "name":          { "type": "string" },
               "killer":        { "type": "string", "description": "谜底答案对象：char_id。合作解谜本必须是 NPC（playable:false）的 char_id" },
               "answer_statement": { "type": "string", "description": "可验证的谜底陈述（谁/怎么/为什么）。合作解谜本必填" },
-              "motive_chain":  { "type": "array", "items": { "type": "string" } },
+              "motive_chain":  { "type": "array", "items": { "type": "string" }, "description": "按人物知情顺序写处境、触发、选择、放弃的替代方案、预期与实际代价。" },
+              "choice_clues": {
+                "type": "array",
+                "description": "选择留下的可辨认证据，取自 key_distinguishing_clues。新合作本及真相修订必填，只供策划与审计。",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^c_\\d{3}$" }
+              },
               "physical_method": { "type": "string" },
               "key_distinguishing_clues": {
                 "type": "array",
